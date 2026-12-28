@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics Study Hub | Class Notes & PDF Archive</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Hind Siliguri"', 'sans-serif'],
+                        display: ['"Space Grotesk"', '"Inter"', '"Hind Siliguri"', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#05070e',
+                        deepSpace: '#0b1020',
+                        neonCyan: '#00f2fe',
+                        electricBlue: '#4facfe',
+                        electricViolet: '#7c3aed',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter, Hind Siliguri & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Permanent Always-Dark Obsidian Theme */
+        html, body {
+            background: linear-gradient(135deg, #05070e 0%, #0b1020 55%, #070a14 100%);
+            color: #e2e8f0;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Interactive 3D Particle Canvas */
+        #physicsCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Ambient Glowing Orbs */
+        .glow-orb {
+            position: fixed;
+            border-radius: 9999px;
+            filter: blur(110px);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.22;
+        }
+
+        /* Dark Glassmorphism Panel */
+        .glass {
+            background: rgba(11, 16, 32, 0.62);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(79, 172, 254, 0.16);
+        }
+
+        /* 3D Tilt Card with Radial Glow Follower */
+        .tilt-card {
+            transform-style: preserve-3d;
+            transition: transform 0.16s ease-out, box-shadow 0.25s ease, border-color 0.25s ease;
+            position: relative;
+            overflow: hidden;
+            background: rgba(11, 16, 32, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        .tilt-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(360px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(0, 242, 254, 0.13), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .tilt-card:hover::before {
+            opacity: 1;
+        }
+        .tilt-card:hover {
+            border-color: rgba(0, 242, 254, 0.45);
+            box-shadow: 0 20px 40px -15px rgba(0, 242, 254, 0.15), 0 0 20px -5px rgba(124, 58, 237, 0.18);
+        }
+        .tilt-card > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Subtle Floating Animation for Atom Logo */
+        @keyframes atomFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-4px) rotate(8deg); }
+        }
+        .animate-atom {
+            animation: atomFloat 5.5s ease-in-out infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #05070e; }
+        ::-webkit-scrollbar-thumb { background: rgba(79, 172, 254, 0.35); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0, 242, 254, 0.65); }
+
+        /* Smooth Fade In */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-up {
+            animation: fadeUp 0.32s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen selection:bg-neonCyan/25 selection:text-neonCyan">
+
+    <!-- Ambient Background Glow Orbs -->
+    <div class="glow-orb w-96 h-96 bg-[#00f2fe] top-[-100px] left-[-100px]"></div>
+    <div class="glow-orb w-[28rem] h-[28rem] bg-[#7c3aed] bottom-[-120px] right-[-100px]"></div>
+    <div class="glow-orb w-72 h-72 bg-[#4facfe] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-10"></div>
+
+    <!-- Interactive 3D Particle Constellation Canvas -->
+    <canvas id="physicsCanvas"></canvas>
+
+    <!-- Main Layout Wrapper -->
+    <div class="relative z-10 flex flex-col min-h-screen">
+
+        <!-- Sticky Header (Clean, Read-Only) -->
+        <header class="sticky top-0 z-40 glass border-b border-white/10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
+                <!-- Logo & Subtitle -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#00f2fe] via-[#4facfe] to-[#7c3aed] flex items-center justify-center text-[#05070e] shadow-[0_0_25px_rgba(0,242,254,0.4)] animate-atom shrink-0">
+                        <i data-lucide="atom" class="w-6 h-6 stroke-[2.2]"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-display text-lg sm:text-xl font-bold tracking-tight text-white leading-none">
+                            Physics Study Hub
+                        </h1>
+                        <p class="text-[11px] sm:text-xs font-medium text-[#00f2fe]/85 mt-1 tracking-wide">
+                            Class Notes &amp; PDF Archive
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Minimal Status Pill -->
+                <div class="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-slate-300">
+                    <span class="w-2 h-2 rounded-full bg-[#00f2fe] shadow-[0_0_8px_#00f2fe] animate-pulse"></span>
+                    Read-Only Archive
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow">
+
+            <!-- Hero & Real-Time Search -->
+            <section class="pt-10 pb-6 sm:pt-14 sm:pb-8">
+                <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+                    <h2 class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white mb-3">
+                        Explore <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#00f2fe] via-[#4facfe] to-[#7c3aed]">Physics Notes</span> &amp; PDFs
+                    </h2>
+                    <p class="text-slate-400 text-sm sm:text-base max-w-xl mx-auto mb-7">
+                        Organized year-wise and semester-wise lecture notes, derivations, formula sheets, and lab manuals.
+                    </p>
+
+                    <!-- Search Bar -->
+                    <div class="relative max-w-2xl mx-auto">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i data-lucide="search" class="w-5 h-5 text-[#00f2fe]"></i>
+                        </div>
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="Search course name, course code (e.g. PHY-101), or note title..."
+                            class="w-full pl-12 pr-11 py-3.5 rounded-2xl glass text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#00f2fe]/60 focus:border-[#00f2fe]/60 shadow-[0_10px_30px_rgba(0,0,0,0.45)] text-sm sm:text-base transition-all"
+                        >
+                        <button
+                            id="clearSearchBtn"
+                            aria-label="Clear search"
+                            class="hidden absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-[#00f2fe] transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Year & Semester Navigation -->
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-5 space-y-6">
+                <div class="glass p-2.5 sm:p-3 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xl shadow-black/30">
+                    <!-- 4 Year Tabs -->
+                    <div id="yearTabs" class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+                        <!-- Rendered via JS -->
+                    </div>
+                    <!-- 2 Semester Pills -->
+                    <div id="semesterPills" class="flex items-center gap-1.5 bg-[#05070e]/80 p-1.5 rounded-xl border border-white/10">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Courses Grid -->
+                <div class="space-y-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                        <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4 text-[#00f2fe]"></i>
+                            <span id="currentSelectionLabel">1st Year • 1st Semester Courses</span>
+                        </h3>
+                        <button id="resetCourseFilterBtn" class="hidden text-xs font-semibold text-[#00f2fe] hover:underline cursor-pointer">
+                            Show all courses
+                        </button>
+                    </div>
+
+                    <div id="courseCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" style="perspective: 1100px;">
+                        <!-- 3D Tilt Course Cards Rendered via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Notes & PDFs Archive Section -->
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-16">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5 border-b border-white/10 pb-3 px-1">
+                    <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="file-text" class="w-5 h-5 text-[#7c3aed]"></i>
+                        <span id="notesSectionTitle">Available Notes &amp; PDFs</span>
+                    </h3>
+                    <span class="px-3 py-1 rounded-full glass text-xs font-semibold text-slate-300">
+                        Total Files: <strong id="noteCount" class="text-[#00f2fe]">0</strong>
+                    </span>
+                </div>
+
+                <div id="notesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" style="perspective: 1100px;">
+                    <!-- 3D Tilt Note Cards Rendered via JS -->
+                </div>
+
+                <!-- Empty Search State -->
+                <div id="emptyState" class="hidden glass rounded-2xl p-12 text-center border border-dashed border-white/15">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#00f2fe]/10 flex items-center justify-center text-[#00f2fe]">
+                        <i data-lucide="search-x" class="w-8 h-8"></i>
+                    </div>
+                    <h4 class="text-lg font-bold text-white mb-1">No matching notes found</h4>
+                    <p class="text-sm text-slate-400">Try searching with a different keyword or course code.</p>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Minimal Clean Footer -->
+        <footer class="border-t border-white/10 bg-[#05070e]/70 backdrop-blur-md py-6">
+            <div class="max-w-7xl mx-auto px-4 text-center">
+                <p class="text-xs sm:text-sm text-slate-400 tracking-wide">
+                    &copy; 2026 <span class="text-white font-semibold">Physics Study Hub</span>
+                </p>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Note Preview Modal (Dark Glassmorphism) -->
+    <div id="previewModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="glass w-full max-w-4xl rounded-3xl shadow-[0_0_60px_rgba(0,242,254,0.12)] border border-[#4facfe]/30 overflow-hidden flex flex-col max-h-[92vh] animate-fade-up">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-white/10 flex items-start justify-between gap-4">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                        <span id="modalCourseBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#00f2fe]/15 text-[#00f2fe]">Course</span>
+                        <span id="modalTypeBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#7c3aed]/20 text-violet-300">PDF</span>
+                    </div>
+                    <h3 id="modalTitle" class="text-lg sm:text-xl font-bold text-white leading-snug">Note Title</h3>
+                </div>
+                <button id="closePreviewModal" aria-label="Close modal" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 overflow-y-auto flex-grow space-y-4">
+                <p id="modalDesc" class="text-sm text-slate-300 leading-relaxed"></p>
+
+                <!-- Embedded PDF Viewer / Ready Placeholder for Google Drive Links -->
+                <div class="w-full rounded-2xl border border-white/10 bg-[#05070e]/90 overflow-hidden">
+                    <div id="pdfPlaceholder" class="p-10 sm:p-14 text-center space-y-3">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-[#00f2fe]/20 to-[#7c3aed]/20 border border-[#00f2fe]/25 text-[#00f2fe] flex items-center justify-center">
+                            <i data-lucide="file-text" class="w-8 h-8"></i>
+                        </div>
+                        <h4 class="text-base font-semibold text-white">PDF Viewer Ready</h4>
+                        <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
+                            This is a sample note placeholder. Paste a Google Drive share link or direct PDF URL into the <code class="text-[#00f2fe] font-mono">pdfUrl</code> field inside <code class="text-[#00f2fe] font-mono">ACADEMIC_DATA</code> to preview the document right here.
+                        </p>
+                    </div>
+                    <iframe id="pdfIframe" class="hidden w-full h-[460px] bg-white" src="" frameborder="0" allow="autoplay"></iframe>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 border-t border-white/10 flex items-center justify-end gap-3 bg-[#05070e]/50">
+                <button id="closePreviewBtn" class="px-4 py-2 rounded-xl border border-white/15 hover:bg-white/10 text-slate-200 text-sm font-medium transition-colors cursor-pointer">
+                    Close
+                </button>
+                <a id="modalDownloadBtn" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-[#00f2fe] to-[#4facfe] hover:opacity-90 text-[#05070e] text-sm font-bold shadow-[0_0_20px_rgba(0,242,254,0.3)] transition-all">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Download / Open PDF
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // ACADEMIC_DATA: Easily edit courses, codes, notes, and Google Drive PDF URLs
+        // =========================================================================
+        const ACADEMIC_DATA = {
+            "1": {
+                label: "1st Year",
+                semesters: {
+                    "1": {
+                        label: "1st Semester",
+                        courses: [
+                            {
+                                id: "phy-101",
+                                code: "PHY-101",
+                                name: "Mechanics",
+                                bnName: "বলবিদ্যা",
+                                notes: [
+                                    {
+                                        title: "Newton's Laws & Conservation of Momentum",
+                                        type: "Lecture Notes",
+                                        date: "Week 1–2",
+                                        description: "Comprehensive lecture notes covering inertial frames, Newton's three laws, variable mass systems (rocket motion), and linear/angular momentum conservation.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Rotational Dynamics & Moment of Inertia Derivations",
+                                        type: "Important Derivations",
+                                        date: "Week 3–4",
+                                        description: "Step-by-step exam-ready derivations for parallel and perpendicular axis theorems, moment of inertia of rigid bodies, and torque equations.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Mechanics Master Formula Sheet",
+                                        type: "Formula Sheet",
+                                        date: "Midterm Prep",
+                                        description: "Quick-revision sheet compiling all essential equations from kinematics, work-energy theorem, central force motion, and gravitation.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            },
+                            {
+                                id: "phy-102",
+                                code: "PHY-102",
+                                name: "Properties of Matter",
+                                bnName: "পদার্থের ধর্ম",
+                                notes: [
+                                    {
+                                        title: "Elasticity, Stress-Strain & Elastic Moduli",
+                                        type: "Lecture Notes",
+                                        date: "Week 1–2",
+                                        description: "Detailed explanation of Hooke's law, Young's modulus, Bulk modulus, Shear modulus, Poisson's ratio, and torsional pendulum.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Relations Between Elastic Constants",
+                                        type: "Important Derivations",
+                                        date: "Week 3",
+                                        description: "Full derivations connecting Y, K, η, and σ with solved numerical examples frequently asked in semester final exams.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Surface Tension & Viscosity Quick Notes",
+                                        type: "Formula Sheet",
+                                        date: "Week 4–5",
+                                        description: "Capillary rise derivation, excess pressure inside soap bubbles, Poiseuille's formula, and Stokes' law summary.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            },
+                            {
+                                id: "mat-101",
+                                code: "MAT-101",
+                                name: "Mathematical Method I",
+                                bnName: "গাণিতিক পদ্ধতি-১",
+                                notes: [
+                                    {
+                                        title: "Vector Analysis: Gradient, Divergence & Curl",
+                                        type: "Lecture Notes",
+                                        date: "Week 1–3",
+                                        description: "Physical significance of del operator (∇), solenoidal and irrotational fields, and scalar/vector potentials.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Gauss Divergence & Stokes' Theorem Proofs",
+                                        type: "Important Derivations",
+                                        date: "Week 4",
+                                        description: "Complete step-by-step proofs and application problems for line, surface, and volume integrals in physics.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Curvilinear Coordinates Formula Sheet",
+                                        type: "Formula Sheet",
+                                        date: "Revision",
+                                        description: "Scale factors and expressions for gradient, divergence, curl, and Laplacian in Cartesian, Cylindrical, and Spherical coordinates.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            },
+                            {
+                                id: "mat-102",
+                                code: "MAT-102",
+                                name: "Differential and Integral Calculus",
+                                bnName: "অন্তরক ও যোগজ ক্যালকুলাস",
+                                notes: [
+                                    {
+                                        title: "Successive Differentiation & Leibnitz's Theorem",
+                                        type: "Lecture Notes",
+                                        date: "Week 1–2",
+                                        description: "Finding nth derivatives, applying Leibnitz's theorem to composite functions, and Taylor/Maclaurin series expansions.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Reduction Formulas & Definite Integrals",
+                                        type: "Important Derivations",
+                                        date: "Week 3–4",
+                                        description: "Solved reduction formulas for trigonometric and algebraic integrals, Walli's theorem, and area/volume applications.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Calculus Standard Integrals Sheet",
+                                        type: "Formula Sheet",
+                                        date: "Revision",
+                                        description: "Compact cheat sheet of standard derivatives, integration by parts rules, improper integrals, and Gamma/Beta functions.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            },
+                            {
+                                id: "che-101",
+                                code: "CHE-101",
+                                name: "Organic and Inorganic Chemistry",
+                                bnName: "জৈব ও অজৈব রসায়ন",
+                                notes: [
+                                    {
+                                        title: "Atomic Structure & Quantum Numbers",
+                                        type: "Lecture Notes",
+                                        date: "Week 1–2",
+                                        description: "Bohr's model limitations, de Broglie relation, quantum numbers (n, l, m, s), Aufbau principle, and Pauli exclusion principle.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Chemical Bonding & Hybridization Guide",
+                                        type: "Important Derivations",
+                                        date: "Week 3–4",
+                                        description: "VSEPR theory, molecular geometry predictions, sp/sp2/sp3 hybridization, and introduction to Molecular Orbital Theory.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Organic Reaction Mechanisms Overview",
+                                        type: "Formula Sheet",
+                                        date: "Week 5",
+                                        description: "Quick summary of inductive effect, resonance, SN1/SN2 mechanisms, and fundamental functional group reactions.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            },
+                            {
+                                id: "phy-103l",
+                                code: "PHY-103L",
+                                name: "Practical Physics Lab",
+                                bnName: "ব্যবহারিক পদার্থবিজ্ঞান ল্যাব",
+                                notes: [
+                                    {
+                                        title: "Vernier Callipers & Screw Gauge Lab Manual",
+                                        type: "Lab Manual",
+                                        date: "Experiment 1–2",
+                                        description: "Procedure, least count calculation, zero error correction, data table template, and error analysis instructions.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Determining g Using a Compound Pendulum",
+                                        type: "Lab Manual",
+                                        date: "Experiment 3",
+                                        description: "Complete setup diagram instructions, oscillation timing table, graph plotting guide (L vs T), and viva questions.",
+                                        pdfUrl: ""
+                                    },
+                                    {
+                                        title: "Lab Error Propagation & Significant Figures",
+                                        type: "Formula Sheet",
+                                        date: "Lab Guide",
+                                        description: "Rules for rounding measurements, percentage error calculations, and standard lab report formatting checklist.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "2": {
+                        label: "2nd Semester",
+                        courses: [
+                            {
+                                id: "y1s2-c1",
+                                code: "PHY-104",
+                                name: "Course Title Placeholder 1",
+                                bnName: "Rename inside ACADEMIC_DATA",
+                                notes: [
+                                    {
+                                        title: "Sample Lecture Note 1",
+                                        type: "Lecture Notes",
+                                        date: "Placeholder",
+                                        description: "Replace this entry inside ACADEMIC_DATA with your actual 1st Year, 2nd Semester lecture note and PDF link.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            },
+                            {
+                                id: "y1s2-c2",
+                                code: "PHY-105",
+                                name: "Course Title Placeholder 2",
+                                bnName: "Rename inside ACADEMIC_DATA",
+                                notes: [
+                                    {
+                                        title: "Sample Formula Sheet",
+                                        type: "Formula Sheet",
+                                        date: "Placeholder",
+                                        description: "Add your course PDF link here when the semester begins.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            "2": {
+                label: "2nd Year",
+                semesters: {
+                    "1": {
+                        label: "1st Semester",
+                        courses: [
+                            {
+                                id: "y2s1-c1",
+                                code: "PHY-201",
+                                name: "2nd Year Course Placeholder 1",
+                                bnName: "Rename inside ACADEMIC_DATA",
+                                notes: [
+                                    {
+                                        title: "Sample Lecture Note",
+                                        type: "Lecture Notes",
+                                        date: "Placeholder",
+                                        description: "Placeholder note for 2nd Year, 1st Semester.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            },
+                            {
+                                id: "y2s1-c2",
+                                code: "PHY-202",
+                                name: "2nd Year Course Placeholder 2",
+                                bnName: "Rename inside ACADEMIC_DATA",
+                                notes: [
+                                    {
+                                        title: "Sample Derivation Sheet",
+                                        type: "Important Derivations",
+                                        date: "Placeholder",
+                                        description: "Placeholder note for 2nd Year, 1st Semester.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "2": {
+                        label: "2nd Semester",
+                        courses: [
+                            {
+                                id: "y2s2-c1",
+                                code: "PHY-203",
+                                name: "2nd Year Course Placeholder 3",
+                                bnName: "Rename inside ACADEMIC_DATA",
+                                notes: [
+                                    {
+                                        title: "Sample PDF Note",
+                                        type: "Lecture Notes",
+                                        date: "Placeholder",
+                                        description: "Placeholder note for 2nd Year, 2nd Semester.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            "3": {
+                label: "3rd Year",
+                semesters: {
+                    "1": {
+                        label: "1st Semester",
+                        courses: [
+                            {
+                                id: "y3s1-c1",
+                                code: "PHY-301",
+                                name: "3rd Year Course Placeholder 1",
+                                bnName: "Rename inside ACADEMIC_DATA",
+                                notes: [
+                                    {
+                                        title: "Sample Lecture Note",
+                                        type: "Lecture Notes",
+                                        date: "Placeholder",
+                                        description: "Placeholder note for 3rd Year, 1st Semester.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "2": {
+                        label: "2nd Semester",
+                        courses: [
+                            {
+                                id: "y3s2-c1",
+                                code: "PHY-302",
+                                name: "3rd Year Course Placeholder 2",
+                                bnName: "Rename inside ACADEMIC_DATA",
+                                notes: [
+                                    {
+                                        title: "Sample Lecture Note",
+                                        type: "Lecture Notes",
+                                        date: "Placeholder",
+                                        description: "Placeholder note for 3rd Year, 2nd Semester.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            "4": {
+                label: "4th Year",
+                semesters: {
+                    "1": {
+                        label: "1st Semester",
+                        courses: [
+                            {
+                                id: "y4s1-c1",
+                                code: "PHY-401",
+                                name: "4th Year Course Placeholder 1",
+                                bnName: "Rename inside ACADEMIC_DATA",
+                                notes: [
+                                    {
+                                        title: "Sample Lecture Note",
+                                        type: "Lecture Notes",
+                                        date: "Placeholder",
+                                        description: "Placeholder note for 4th Year, 1st Semester.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "2": {
+                        label: "2nd Semester",
+                        courses: [
+                            {
+                                id: "y4s2-c1",
+                                code: "PHY-402",
+                                name: "4th Year Course Placeholder 2",
+                                bnName: "Rename inside ACADEMIC_DATA",
+                                notes: [
+                                    {
+                                        title: "Sample Thesis / Lab Guide",
+                                        type: "Lab Manual",
+                                        date: "Placeholder",
+                                        description: "Placeholder note for 4th Year, 2nd Semester.",
+                                        pdfUrl: ""
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            }
+        };
+
+        // Flatten all notes for instant global search
+        const ALL_NOTES = [];
+        Object.entries(ACADEMIC_DATA).forEach(([yearKey, yearObj]) => {
+            Object.entries(yearObj.semesters).forEach(([semKey, semObj]) => {
+                semObj.courses.forEach(course => {
+                    (course.notes || []).forEach((note, idx) => {
+                        ALL_NOTES.push({
+                            uid: `${yearKey}-${semKey}-${course.id}-${idx}`,
+                            year: yearKey,
+                            yearLabel: yearObj.label,
+                            semester: semKey,
+                            semLabel: semObj.label,
+                            courseId: course.id,
+                            courseCode: course.code,
+                            courseName: course.name,
+                            courseBnName: course.bnName || '',
+                            ...note
+                        });
+                    });
+                });
+            });
+        });
+
+        // Application State
+        let activeYear = "1";
+        let activeSemester = "1";
+        let activeCourseId = null;
+
+        // DOM References
+        const yearTabsEl = document.getElementById('yearTabs');
+        const semesterPillsEl = document.getElementById('semesterPills');
+        const courseCardsEl = document.getElementById('courseCards');
+        const notesGridEl = document.getElementById('notesGrid');
+        const emptyStateEl = document.getElementById('emptyState');
+        const noteCountEl = document.getElementById('noteCount');
+        const searchInputEl = document.getElementById('searchInput');
+        const clearSearchBtnEl = document.getElementById('clearSearchBtn');
+        const currentSelectionLabelEl = document.getElementById('currentSelectionLabel');
+        const resetCourseFilterBtnEl = document.getElementById('resetCourseFilterBtn');
+        const notesSectionTitleEl = document.getElementById('notesSectionTitle');
+
+        // Helper: Convert Google Drive link to embeddable preview URL
+        function toEmbedUrl(url) {
+            if (!url) return '';
+            const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (match && url.includes('drive.google.com')) {
+                return `https://drive.google.com/file/d/${match[1]}/preview`;
+            }
+            return url;
+        }
+
+        // Helper: Type Badge styling
+        function getTypeBadgeClass(type) {
+            const styles = {
+                "Lecture Notes": "bg-[#00f2fe]/15 text-[#00f2fe] border border-[#00f2fe]/25",
+                "Important Derivations": "bg-[#7c3aed]/20 text-violet-300 border border-[#7c3aed]/30",
+                "Formula Sheet": "bg-[#4facfe]/15 text-[#4facfe] border border-[#4facfe]/25",
+                "Lab Manual": "bg-emerald-500/15 text-emerald-300 border border-emerald-500/25"
+            };
+            return styles[type] || "bg-white/10 text-slate-300 border border-white/15";
+        }
+
+        // Bind smooth 3D Perspective Tilt Hover Effect
+        function bindTiltCards() {
+            document.querySelectorAll('.tilt-card').forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    const rotateX = ((y - centerY) / centerY) * -6.5;
+                    const rotateY = ((x - centerX) / centerX) * 6.5;
+
+                    card.style.transform = `perspective(1100px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.018, 1.018, 1.018)`;
+                    card.style.setProperty('--mouse-x', `${x}px`);
+                    card.style.setProperty('--mouse-y', `${y}px`);
+                });
+
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'perspective(1100px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+                });
+            });
+        }
+
+        // Render Year Tabs
+        function renderYearTabs() {
+            yearTabsEl.innerHTML = Object.keys(ACADEMIC_DATA).map(y => {
+                const isActive = activeYear === y;
+                const activeClasses = isActive
+                    ? 'bg-gradient-to-r from-[#00f2fe] to-[#4facfe] text-[#05070e] shadow-[0_0_20px_rgba(0,242,254,0.35)]'
+                    : 'text-slate-300 hover:bg-white/10 hover:text-white';
+                return `
+                    <button onclick="selectYear('${y}')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeClasses}">
+                        ${ACADEMIC_DATA[y].label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // Render Semester Pills
+        function renderSemesterPills() {
+            const sems = ACADEMIC_DATA[activeYear].semesters;
+            semesterPillsEl.innerHTML = Object.keys(sems).map(s => {
+                const isActive = activeSemester === s;
+                const activeClasses = isActive
+                    ? 'bg-[#7c3aed] text-white shadow-[0_0_15px_rgba(124,58,237,0.45)]'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5';
+                return `
+                    <button onclick="selectSemester('${s}')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${activeClasses}">
+                        ${sems[s].label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // Render Course Cards
+        function renderCourses() {
+            const semObj = ACADEMIC_DATA[activeYear].semesters[activeSemester];
+            currentSelectionLabelEl.textContent = `${ACADEMIC_DATA[activeYear].label} • ${semObj.label} Courses`;
+            resetCourseFilterBtnEl.classList.toggle('hidden', !activeCourseId);
+
+            courseCardsEl.innerHTML = semObj.courses.map(course => {
+                const isSelected = activeCourseId === course.id;
+                const count = (course.notes || []).length;
+                const selectedStyle = isSelected
+                    ? 'border-[#00f2fe] ring-1 ring-[#00f2fe]/60 shadow-[0_0_25px_rgba(0,242,254,0.2)]'
+                    : '';
+
+                return `
+                    <button onclick="selectCourse('${course.id}')" class="tilt-card text-left p-5 rounded-2xl cursor-pointer flex items-start justify-between gap-3 ${selectedStyle}">
+                        <div class="min-w-0">
+                            <span class="inline-block text-[11px] font-mono font-bold tracking-wider uppercase text-[#00f2fe] mb-1.5">
+                                ${course.code}
+                            </span>
+                            <h4 class="text-sm sm:text-base font-bold text-white leading-snug truncate">
+                                ${course.name}
+                            </h4>
+                            <p class="text-xs text-slate-400 truncate mt-1">
+                                ${course.bnName || ''}
+                            </p>
+                        </div>
+                        <span class="shrink-0 px-2.5 py-1 rounded-xl text-xs font-bold bg-[#00f2fe]/10 text-[#00f2fe] border border-[#00f2fe]/20">
+                            ${count} PDF${count === 1 ? '' : 's'}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // Render Notes & PDF Cards
+        function renderNotes() {
+            const query = searchInputEl.value.trim().toLowerCase();
+            clearSearchBtnEl.classList.toggle('hidden', query.length === 0);
+
+            const filtered = ALL_NOTES.filter(note => {
+                if (query) {
+                    return (
+                        note.title.toLowerCase().includes(query) ||
+                        note.description.toLowerCase().includes(query) ||
+                        note.courseName.toLowerCase().includes(query) ||
+                        note.courseCode.toLowerCase().includes(query) ||
+                        note.courseBnName.toLowerCase().includes(query) ||
+                        note.type.toLowerCase().includes(query)
+                    );
+                }
+                const matchYS = note.year === activeYear && note.semester === activeSemester;
+                const matchCourse = activeCourseId ? note.courseId === activeCourseId : true;
+                return matchYS && matchCourse;
+            });
+
+            if (query) {
+                notesSectionTitleEl.textContent = `Search Results for "${searchInputEl.value.trim()}"`;
+            } else if (activeCourseId) {
+                const course = ACADEMIC_DATA[activeYear].semesters[activeSemester].courses.find(c => c.id === activeCourseId);
+                notesSectionTitleEl.textContent = `${course.code}: ${course.name}`;
+            } else {
+                notesSectionTitleEl.textContent = `${ACADEMIC_DATA[activeYear].label} • ${ACADEMIC_DATA[activeYear].semesters[activeSemester].label} Notes`;
+            }
+
+            noteCountEl.textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                notesGridEl.innerHTML = '';
+                emptyStateEl.classList.remove('hidden');
+                return;
+            }
+            emptyStateEl.classList.add('hidden');
+
+            notesGridEl.innerHTML = filtered.map(note => `
+                <article class="tilt-card rounded-2xl p-5 flex flex-col justify-between animate-fade-up">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold ${getTypeBadgeClass(note.type)}">
+                                ${note.type}
+                            </span>
+                            <span class="text-xs text-slate-400 font-mono">
+                                ${note.date || note.courseCode}
+                            </span>
+                        </div>
+                        <h4 class="text-base sm:text-lg font-bold text-white leading-snug mb-1.5">
+                            ${note.title}
+                        </h4>
+                        <p class="text-xs font-semibold text-[#4facfe] mb-3">
+                            ${note.courseCode} • ${note.courseName}
+                        </p>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-5 line-clamp-3">
+                            ${note.description}
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2.5 pt-4 border-t border-white/10">
+                        <button onclick="openPreview('${note.uid}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                            Preview
+                        </button>
+                        <button onclick="openDownload('${note.uid}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#00f2fe] to-[#4facfe] hover:opacity-90 text-[#05070e] text-xs sm:text-sm font-bold shadow-[0_0_15px_rgba(0,242,254,0.2)] transition-all cursor-pointer">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Open PDF
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+
+            lucide.createIcons();
+            bindTiltCards();
+        }
+
+        function renderAll() {
+            renderYearTabs();
+            renderSemesterPills();
+            renderCourses();
+            renderNotes();
+            lucide.createIcons();
+            bindTiltCards();
+        }
+
+        // Interaction Handlers
+        window.selectYear = (y) => {
+            activeYear = y;
+            activeSemester = "1";
+            activeCourseId = null;
+            renderAll();
+        };
+
+        window.selectSemester = (s) => {
+            activeSemester = s;
+            activeCourseId = null;
+            renderAll();
+        };
+
+        window.selectCourse = (id) => {
+            activeCourseId = activeCourseId === id ? null : id;
+            renderCourses();
+            renderNotes();
+            lucide.createIcons();
+            bindTiltCards();
+        };
+
+        resetCourseFilterBtnEl.addEventListener('click', () => {
+            activeCourseId = null;
+            renderCourses();
+            renderNotes();
+            lucide.createIcons();
+            bindTiltCards();
+        });
+
+        searchInputEl.addEventListener('input', renderNotes);
+        clearSearchBtnEl.addEventListener('click', () => {
+            searchInputEl.value = '';
+            renderNotes();
+        });
+
+        // Preview Modal Logic
+        const previewModal = document.getElementById('previewModal');
+        const pdfIframe = document.getElementById('pdfIframe');
+        const pdfPlaceholder = document.getElementById('pdfPlaceholder');
+        const modalDownloadBtn = document.getElementById('modalDownloadBtn');
+
+        window.openPreview = (uid) => {
+            const note = ALL_NOTES.find(n => n.uid === uid);
+            if (!note) return;
+
+            document.getElementById('modalCourseBadge').textContent = `${note.courseCode} • ${note.courseName}`;
+            document.getElementById('modalTypeBadge').textContent = note.type;
+            document.getElementById('modalTitle').textContent = note.title;
+            document.getElementById('modalDesc').textContent = note.description;
+
+            if (note.pdfUrl && note.pdfUrl.trim() !== '') {
+                pdfIframe.src = toEmbedUrl(note.pdfUrl);
+                pdfIframe.classList.remove('hidden');
+                pdfPlaceholder.classList.add('hidden');
+                modalDownloadBtn.href = note.pdfUrl;
+                modalDownloadBtn.classList.remove('opacity-50', 'pointer-events-none');
+            } else {
+                pdfIframe.src = '';
+                pdfIframe.classList.add('hidden');
+                pdfPlaceholder.classList.remove('hidden');
+                modalDownloadBtn.href = '#';
+                modalDownloadBtn.classList.add('opacity-50', 'pointer-events-none');
+            }
+
+            previewModal.classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.openDownload = (uid) => {
+            const note = ALL_NOTES.find(n => n.uid === uid);
+            if (!note) return;
+            if (note.pdfUrl && note.pdfUrl.trim() !== '') {
+                window.open(note.pdfUrl, '_blank', 'noopener,noreferrer');
+            } else {
+                openPreview(uid);
+            }
+        };
+
+        function closeModal() {
+            previewModal.classList.add('hidden');
+            pdfIframe.src = '';
+        }
+
+        document.getElementById('closePreviewModal').addEventListener('click', closeModal);
+        document.getElementById('closePreviewBtn').addEventListener('click', closeModal);
+        previewModal.addEventListener('click', (e) => {
+            if (e.target === previewModal) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !previewModal.classList.contains('hidden')) {
+                closeModal();
+            }
+        });
+
+        // Interactive 3D-Feeling Particle Constellation Canvas
+        const canvas = document.getElementById('physicsCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const mouse = { x: null, y: null, radius: 140 };
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+        window.addEventListener('mouseout', () => {
+            mouse.x = null;
+            mouse.y = null;
+        });
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initParticles();
+        });
+
+        function initParticles() {
+            particles = [];
+            const count = Math.min(85, Math.floor((canvas.width * canvas.height) / 16000));
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.45,
+                    vy: (Math.random() - 0.5) * 0.45,
+                    r: Math.random() * 1.9 + 1.0,
+                    color: i % 3 === 0 ? '124, 58, 237' : '0, 242, 254'
+                });
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+
+                if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+                // Subtle interactive mouse attraction/repulsion line
+                if (mouse.x !== null && mouse.y !== null) {
+                    const mdx = p.x - mouse.x;
+                    const mdy = p.y - mouse.y;
+                    const mDist = Math.sqrt(mdx * mdx + mdy * mdy);
+                    if (mDist < mouse.radius) {
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(mouse.x, mouse.y);
+                        ctx.strokeStyle = `rgba(0, 242, 254, ${0.22 * (1 - mDist / mouse.radius)})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.stroke();
+                    }
+                }
+
+                // Draw node
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(${p.color}, 0.65)`;
+                ctx.fill();
+
+                // Connect nearby nodes
+                for (let j = i + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    const dx = p.x - p2.x;
+                    const dy = p.y - p2.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 135) {
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.strokeStyle = `rgba(79, 172, 254, ${0.15 * (1 - dist / 135)})`;
+                        ctx.lineWidth = 0.7;
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            requestAnimationFrame(animateParticles);
+        }
+
+        // Start Application on Window Load
+        window.onload = function () {
+            resizeCanvas();
+            initParticles();
+            animateParticles();
+            renderAll();
+        };
+    </script>
+</body>
+</html>
