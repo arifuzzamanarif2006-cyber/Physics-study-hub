@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Physics Study Hub | BRUR</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #04060d;
+      --glass-bg: rgba(14, 19, 36, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.09);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background-color: var(--bg-deep);
+      color: #f1f5f9;
+      font-family: 'Space Grotesk', 'Hind Siliguri', sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* Ambient Nebula Orbs */
+    .nebula-layer {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+    }
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(110px); opacity: 0.34;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 520px; height: 520px; background: #06b6d4; top: -140px; left: -120px; animation-duration: 20s; }
+    .orb-2 { width: 600px; height: 600px; background: #8b5cf6; top: 20%; right: -180px; animation-duration: 24s; }
+    .orb-3 { width: 480px; height: 480px; background: #ec4899; bottom: -140px; left: 22%; animation-duration: 22s; }
+    .orb-4 { width: 420px; height: 420px; background: #10b981; bottom: 10%; right: 20%; opacity: 0.22; animation-duration: 26s; }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(50px, -45px) scale(1.12); }
+    }
+
+    #particle-canvas {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    }
+
+    .main-content { position: relative; z-index: 2; }
+
+    /* Spatial Perspective Cards */
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      position: relative;
+      overflow: hidden;
+    }
+    .tilt-card::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.12), transparent 45%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+    .tilt-card:hover::before { opacity: 1; }
+    .tilt-card:hover {
+      box-shadow: 0 28px 60px -18px rgba(0, 0, 0, 0.85), 0 0 32px -10px var(--glow, rgba(56,189,248,0.45));
+      border-color: var(--border-hover, rgba(56,189,248,0.45));
+    }
+    .tilt-inner { transform: translateZ(26px); }
+
+    /* Glowing Header & Controls */
+    .glass-nav {
+      background: rgba(5, 8, 18, 0.72);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .pill-active {
+      background: linear-gradient(135deg, #06b6d4 0%, #6366f1 50%, #ec4899 100%);
+      color: #fff;
+      box-shadow: 0 8px 25px -6px rgba(99, 102, 241, 0.7);
+      border-color: transparent !important;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #04060d; }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(#06b6d4, #8b5cf6); border-radius: 99px; }
+
+    /* Modal Animation */
+    .modal-backdrop {
+      background: rgba(3, 5, 12, 0.86);
+      backdrop-filter: blur(16px);
+    }
+  </style>
+</head>
+<body>
+  <div class="nebula-layer">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+  </div>
+  <canvas id="particle-canvas"></canvas>
+
+  <div class="main-content min-h-screen flex flex-col">
+    <!-- Sticky Header -->
+    <header class="glass-nav sticky top-0 z-40 px-4 md:px-10 py-4">
+      <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5 cursor-pointer" onclick="resetHome()">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 p-[1.5px] shadow-lg shadow-indigo-500/30">
+            <div class="w-full h-full rounded-2xl bg-[#060914] flex items-center justify-center">
+              <svg class="w-6 h-6 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+                <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(0 12 12)"/>
+                <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(60 12 12)"/>
+                <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(120 12 12)"/>
+              </svg>
+            </div>
+          </div>
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight bg-gradient-to-r from-cyan-300 via-indigo-200 to-fuchsia-300 bg-clip-text text-transparent">
+              Physics Study Hub
+            </h1>
+            <p class="text-[11px] uppercase tracking-[0.2em] text-slate-400">BRUR · Department of Physics</p>
+          </div>
+        </div>
+
+        <div class="w-full md:w-[440px] relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+          <input id="search-input" type="text" placeholder="Search courses, lecture notes, questions..."
+            class="w-full pl-11 pr-4 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-cyan-400/60 focus:bg-white/10 transition" />
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl w-full mx-auto px-4 md:px-10 py-10 flex-1 space-y-12">
+
+      <!-- Year & Semester Control Bar -->
+      <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-3">
+          <div class="flex flex-wrap gap-2.5" id="year-tabs"></div>
+          <div class="flex flex-wrap gap-2" id="semester-tabs"></div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="tilt-card rounded-2xl px-5 py-3 text-center" style="--glow: rgba(6,182,212,0.5);">
+            <div class="tilt-inner">
+              <div id="stat-courses" class="text-2xl font-bold text-cyan-300">6</div>
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">Courses</div>
+            </div>
+          </div>
+          <div class="tilt-card rounded-2xl px-5 py-3 text-center" style="--glow: rgba(236,72,153,0.5);">
+            <div class="tilt-inner">
+              <div id="stat-pdfs" class="text-2xl font-bold text-fuchsia-300">0</div>
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">Study Files</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Courses Grid -->
+      <section>
+        <div class="flex items-center justify-between mb-6">
+          <h2 id="courses-heading" class="text-xl md:text-2xl font-semibold text-white">1st Year · 1st Semester</h2>
+          <button id="show-all-btn" onclick="selectCourse(null)"
+            class="hidden px-4 py-1.5 rounded-full text-xs font-medium bg-white/10 hover:bg-white/20 text-cyan-200 border border-white/15 transition">
+            Show All Courses
+          </button>
+        </div>
+        <div id="courses-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" style="perspective: 1200px;"></div>
+      </section>
+
+      <!-- Notes & Questions Section -->
+      <section id="notes-section" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <h3 id="notes-heading" class="text-xl md:text-2xl font-semibold text-white">Notes & Exam Questions</h3>
+          <div class="flex flex-wrap gap-2" id="category-tabs"></div>
+        </div>
+        <div id="notes-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" style="perspective: 1200px;"></div>
+      </section>
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="border-t border-white/5 py-6 text-center text-xs text-slate-500">
+      Physics Study Hub · Department of Physics, Begum Rokeya University, Rangpur
+    </footer>
+  </div>
+
+  <!-- Preview Modal -->
+  <div id="preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-5xl h-[86vh] rounded-3xl bg-[#070b18] border border-white/15 shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+        <div class="min-w-0 pr-4">
+          <h4 id="modal-title" class="text-base md:text-lg font-semibold text-white truncate"></h4>
+          <p id="modal-topic" class="text-xs text-slate-400 truncate"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="modal-download" href="#" target="_blank" rel="noopener noreferrer"
+            class="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-500 to-indigo-500 text-white hover:opacity-90 transition">
+            Open / Download
+          </a>
+          <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-rose-500/30 text-slate-200 flex items-center justify-center transition">✕</button>
+        </div>
+      </div>
+      <iframe id="modal-iframe" class="w-full flex-1 bg-[#0b1022]" src=""></iframe>
+    </div>
+  </div>
+
+  <script>
+    const ACADEMIC_DATA = {
+      year1: {
+        label: "1st Year",
+        semesters: {
+          sem1: {
+            label: "1st Semester",
+            courses: [
+              {
+                code: "PHY 1101",
+                name: "Mechanics",
+                bn: "মেকানিক্স",
+                gradient: "from-cyan-400 to-blue-600",
+                glow: "rgba(6, 182, 212, 0.55)",
+                border: "rgba(6, 182, 212, 0.5)",
+                icon: "⚙️",
+                notes: [
+                  {
+                    title: "Mechanics (PHY 1101) — Final Exam Note (Arif)",
+                    topic: "Coordinate systems, Kinematics, Momentum, Work-Energy & Rotational Dynamics",
+                    category: "Lecture Notes",
+                    date: "2026-12-05",
+                    pdfUrl: "https://drive.google.com/file/d/199Ho9WX4ioilQlGoiFzOGSs9oEl_2wlL/preview",
+                    viewUrl: "https://drive.google.com/file/d/199Ho9WX4ioilQlGoiFzOGSs9oEl_2wlL/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Final Mechanics Exam Note (PHY 1101)",
+                    topic: "Past questions analysis (2012–2025) & step-by-step derivations",
+                    category: "Questions & Solutions",
+                    date: "2026-12-05",
+                    pdfUrl: "https://drive.google.com/file/d/1QRRdu44fvxUR1CfUlR4JZAOyHdJ3fi53/preview",
+                    viewUrl: "https://drive.google.com/file/d/1QRRdu44fvxUR1CfUlR4JZAOyHdJ3fi53/view?usp=drivesdk"
+                  }
+                ]
+              },
+              {
+                code: "PHY 1102",
+                name: "Properties of Matter",
+                bn: "প্রপার্টিজ অফ ম্যাটার",
+                gradient: "from-violet-400 to-purple-600",
+                glow: "rgba(139, 92, 246, 0.55)",
+                border: "rgba(139, 92, 246, 0.5)",
+                icon: "💎",
+                notes: [
+                  {
+                    title: "Gravitation Class Note",
+                    topic: "Newton's law, Cavendish method, variation of g, potential & escape velocity",
+                    category: "Lecture Notes",
+                    date: "2026-12-08",
+                    pdfUrl: "https://drive.google.com/file/d/1o9SuTNmGLr1Y7_xcuSq1GaQfODZiiX3S/preview",
+                    viewUrl: "https://drive.google.com/file/d/1o9SuTNmGLr1Y7_xcuSq1GaQfODZiiX3S/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Surface Tension & Fluid Motion",
+                    topic: "Surface energy, excess pressure, capillarity, Jaeger's & Quincke's method",
+                    category: "Lecture Notes",
+                    date: "2026-12-08",
+                    pdfUrl: "https://drive.google.com/file/d/1uSHpk_eOPsnw5VA5Bt5lha3Qqstq6BqY/preview",
+                    viewUrl: "https://drive.google.com/file/d/1uSHpk_eOPsnw5VA5Bt5lha3Qqstq6BqY/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Elasticity Lecture Notes",
+                    topic: "Hooke's law, elastic moduli, strain energy & relations among Y, K, η, σ",
+                    category: "Lecture Notes",
+                    date: "2026-12-08",
+                    pdfUrl: "https://drive.google.com/file/d/1ISAjKtjcGV3RdxOab6UjqjughPfmCrn1/preview",
+                    viewUrl: "https://drive.google.com/file/d/1ISAjKtjcGV3RdxOab6UjqjughPfmCrn1/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Gravity (Properties of Matter)",
+                    topic: "Scanned handwritten class notes",
+                    category: "Lecture Notes",
+                    date: "2026-10-28",
+                    pdfUrl: "https://drive.google.com/file/d/1oJX9---g_mrFoMVL1XLmXxPNMdpdyt3v/preview",
+                    viewUrl: "https://drive.google.com/file/d/1oJX9---g_mrFoMVL1XLmXxPNMdpdyt3v/view?usp=drivesdk"
+                  },
+                  {
+                    title: "POM Last Year Question Solve (2012–2025)",
+                    topic: "10 papers analysed, 176 questions covered, 77 worked answers",
+                    category: "Questions & Solutions",
+                    date: "2026-12-10",
+                    pdfUrl: "https://drive.google.com/file/d/1iPn-ombdYtLVK5txl_zC3AIXrr5rIpE2/preview",
+                    viewUrl: "https://drive.google.com/file/d/1iPn-ombdYtLVK5txl_zC3AIXrr5rIpE2/view?usp=drivesdk"
+                  },
+                  {
+                    title: "POM Final Suggestion Note",
+                    topic: "Gravitation, Elasticity, Surface Tension & Fluid Dynamics suggestion",
+                    category: "Questions & Solutions",
+                    date: "2026-12-09",
+                    pdfUrl: "https://drive.google.com/file/d/14CQmOlrh0duaqHXCQhzeJcTyXuz9wh29/preview",
+                    viewUrl: "https://drive.google.com/file/d/14CQmOlrh0duaqHXCQhzeJcTyXuz9wh29/view?usp=drivesdk"
+                  }
+                ]
+              },
+              {
+                code: "PHY 1103",
+                name: "Mathematical Method I",
+                bn: "ম্যাথমেটিক্যাল মেথড ওয়ান",
+                gradient: "from-amber-400 to-orange-600",
+                glow: "rgba(245, 158, 11, 0.55)",
+                border: "rgba(245, 158, 11, 0.5)",
+                icon: "📐",
+                notes: [
+                  {
+                    title: "PHY 1103 Formula Book",
+                    topic: "Vectors, ∇ operators, integral theorems & curvilinear coordinates",
+                    category: "Lecture Notes",
+                    date: "2026-12-16",
+                    pdfUrl: "https://drive.google.com/file/d/1dsEbgYhl1DJVcSTmhStcoxULtTb88A6y/preview",
+                    viewUrl: "https://drive.google.com/file/d/1dsEbgYhl1DJVcSTmhStcoxULtTb88A6y/view?usp=drivesdk"
+                  },
+                  {
+                    title: "MM1 MID & Final Complete Suggestion",
+                    topic: "145 solved questions from 2012–2025 finals & 2026 mids",
+                    category: "Questions & Solutions",
+                    date: "2026-12-15",
+                    pdfUrl: "https://drive.google.com/file/d/1VHtTPiE6Imb8Gy2037BlLfQ1_xDtmjRM/preview",
+                    viewUrl: "https://drive.google.com/file/d/1VHtTPiE6Imb8Gy2037BlLfQ1_xDtmjRM/view?usp=drivesdk"
+                  },
+                  {
+                    title: "MM1 All Final Questions Solved (2012–2025)",
+                    topic: "95 distinct questions solved chapter-wise",
+                    category: "Questions & Solutions",
+                    date: "2026-12-14",
+                    pdfUrl: "https://drive.google.com/file/d/1nuVtcU4FkVnjcXIG__niHCKuU_SG5WDQ/preview",
+                    viewUrl: "https://drive.google.com/file/d/1nuVtcU4FkVnjcXIG__niHCKuU_SG5WDQ/view?usp=drivesdk"
+                  },
+                  {
+                    title: "MM1 Mid-I & Mid-II Solutions (2025–2026)",
+                    topic: "Complete mid-term question solutions",
+                    category: "Questions & Solutions",
+                    date: "2026-12-14",
+                    pdfUrl: "https://drive.google.com/file/d/1xqhQ3iRLike9tVu729uFM-Q_kJ7bh7QM/preview",
+                    viewUrl: "https://drive.google.com/file/d/1xqhQ3iRLike9tVu729uFM-Q_kJ7bh7QM/view?usp=drivesdk"
+                  },
+                  {
+                    title: "PHY 1103 Mid-I 2024 Solutions",
+                    topic: "Vector algebra, direction cosines & triple products",
+                    category: "Questions & Solutions",
+                    date: "2026-11-17",
+                    pdfUrl: "https://drive.google.com/file/d/1OCq5Vtlr4AQdRINfm1Zk1u8jbwPtXVvV/preview",
+                    viewUrl: "https://drive.google.com/file/d/1OCq5Vtlr4AQdRINfm1Zk1u8jbwPtXVvV/view?usp=drivesdk"
+                  },
+                  {
+                    title: "PHY 1103 Mid-II 2024 Solutions",
+                    topic: "Divergence, curl, line integrals & conservative fields",
+                    category: "Questions & Solutions",
+                    date: "2026-11-17",
+                    pdfUrl: "https://drive.google.com/file/d/1tDBN6_1IL7YlDHKNLQJlfiObenqZ74Dl/preview",
+                    viewUrl: "https://drive.google.com/file/d/1tDBN6_1IL7YlDHKNLQJlfiObenqZ74Dl/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Curvilinear Coordinates Class Note",
+                    topic: "Scale factors, differential elements & vector operators",
+                    category: "Lecture Notes",
+                    date: "2026-11-12",
+                    pdfUrl: "https://drive.google.com/file/d/1nclSFCWd7Vs2YbWWz8eKTtAJpoelPAgz/preview",
+                    viewUrl: "https://drive.google.com/file/d/1nclSFCWd7Vs2YbWWz8eKTtAJpoelPAgz/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Vector Integration (Chapter 5)",
+                    topic: "Line, surface & volume integrals with solved problems",
+                    category: "Lecture Notes",
+                    date: "2026-11-08",
+                    pdfUrl: "https://drive.google.com/file/d/1THZwKK8zO09DasdHWqCQFunJ65Bi-c9p/preview",
+                    viewUrl: "https://drive.google.com/file/d/1THZwKK8zO09DasdHWqCQFunJ65Bi-c9p/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Vector Analysis — Marked Book (Schaum's)",
+                    topic: "Murray R. Spiegel vector & tensor analysis reference book",
+                    category: "Lecture Notes",
+                    date: "2026-10-02",
+                    pdfUrl: "https://drive.google.com/file/d/1lxzFUp-PCV8G8oH0bxXYd_HARN-fowgO/preview",
+                    viewUrl: "https://drive.google.com/file/d/1lxzFUp-PCV8G8oH0bxXYd_HARN-fowgO/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Kamruzzaman Sir Class Note",
+                    topic: "Scanned handwritten lecture notes",
+                    category: "Lecture Notes",
+                    date: "2026-10-02",
+                    pdfUrl: "https://drive.google.com/file/d/1QnvGOJz0WyRTkiHUhZLkX-lpIQqZLLfv/preview",
+                    viewUrl: "https://drive.google.com/file/d/1QnvGOJz0WyRTkiHUhZLkX-lpIQqZLLfv/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Line Integrals Smart Revision Notes",
+                    topic: "Work done, conservative fields & step-by-step problems",
+                    category: "Lecture Notes",
+                    date: "2026-09-26",
+                    pdfUrl: "https://drive.google.com/file/d/1WqEvHXtDMCIysBNLAh_k4_d5Xzw7dqZB/preview",
+                    viewUrl: "https://drive.google.com/file/d/1WqEvHXtDMCIysBNLAh_k4_d5Xzw7dqZB/view?usp=drivesdk"
+                  }
+                ]
+              },
+              {
+                code: "PHY 1104",
+                name: "Differential and Integral Calculus",
+                bn: "ডিফারেনশিয়াল অ্যান্ড ইন্টিগ্রাল ক্যালকুলাস",
+                gradient: "from-rose-400 to-pink-600",
+                glow: "rgba(244, 63, 94, 0.55)",
+                border: "rgba(244, 63, 94, 0.5)",
+                icon: "∫",
+                notes: [
+                  {
+                    title: "Calculus Final Suggestion (v5)",
+                    topic: "Leibnitz theorem, Rolle's, MVT, Euler's theorem & integrals (2012–2025)",
+                    category: "Questions & Solutions",
+                    date: "2026-12-21",
+                    pdfUrl: "https://drive.google.com/file/d/13xarJe-bs5yObBZAZmDQii0dRvQGQUq5/preview",
+                    viewUrl: "https://drive.google.com/file/d/13xarJe-bs5yObBZAZmDQii0dRvQGQUq5/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Final Examination 2025 Solutions",
+                    topic: "Full step-by-step solution manual",
+                    category: "Questions & Solutions",
+                    date: "2026-10-31",
+                    pdfUrl: "https://drive.google.com/file/d/1mcIAVO2F-pjLPR6MXgZdCKykxc7SP-2f/preview",
+                    viewUrl: "https://drive.google.com/file/d/1mcIAVO2F-pjLPR6MXgZdCKykxc7SP-2f/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Mid-I Examination 2023 Solutions",
+                    topic: "Domain, range, limit, continuity & logarithmic differentiation",
+                    category: "Questions & Solutions",
+                    date: "2026-10-30",
+                    pdfUrl: "https://drive.google.com/file/d/1-SbfNq8xEoIB0SFUznHsh8df0KMIp58p/preview",
+                    viewUrl: "https://drive.google.com/file/d/1-SbfNq8xEoIB0SFUznHsh8df0KMIp58p/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Mid-II Examination Solutions",
+                    topic: "Critical points, extrema, MVT & Rolle's theorem",
+                    category: "Questions & Solutions",
+                    date: "2026-10-30",
+                    pdfUrl: "https://drive.google.com/file/d/15APd6-d82NNSvGzzLVmETI9aEu5uYTrh/preview",
+                    viewUrl: "https://drive.google.com/file/d/15APd6-d82NNSvGzzLVmETI9aEu5uYTrh/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Calculus Assignment Solutions",
+                    topic: "Differential coefficients from first principles & differentiation",
+                    category: "Questions & Solutions",
+                    date: "2026-10-28",
+                    pdfUrl: "https://drive.google.com/file/d/1L3q44Q4_4lsUnevCMs89tk67iNoJlmkb/preview",
+                    viewUrl: "https://drive.google.com/file/d/1L3q44Q4_4lsUnevCMs89tk67iNoJlmkb/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Integration Class Notes",
+                    topic: "Indefinite & definite integrals sheet",
+                    category: "Lecture Notes",
+                    date: "2026-11-20",
+                    pdfUrl: "https://drive.google.com/file/d/1WNasl7LpuykRcgDuG9H2MVsDYiM4s8RP/preview",
+                    viewUrl: "https://drive.google.com/file/d/1WNasl7LpuykRcgDuG9H2MVsDYiM4s8RP/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Maxima & Minima Notes",
+                    topic: "Extrema problems & applications",
+                    category: "Lecture Notes",
+                    date: "2026-11-11",
+                    pdfUrl: "https://drive.google.com/file/d/1MO2zxbI9zv44x-8gtgKevCFpu_Gjzayf/preview",
+                    viewUrl: "https://drive.google.com/file/d/1MO2zxbI9zv44x-8gtgKevCFpu_Gjzayf/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Successive Differentiation",
+                    topic: "Math sheet & worked problems",
+                    category: "Lecture Notes",
+                    date: "2026-10-18",
+                    pdfUrl: "https://drive.google.com/file/d/1BootqV56pKXaC2jgzTut6wKhdVst4AYN/preview",
+                    viewUrl: "https://drive.google.com/file/d/1BootqV56pKXaC2jgzTut6wKhdVst4AYN/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Expansion of Function",
+                    topic: "Taylor & Maclaurin series sheet",
+                    category: "Lecture Notes",
+                    date: "2026-10-18",
+                    pdfUrl: "https://drive.google.com/file/d/1UBDit4KGO1P89CFaT56Fp2r9HTg5U3c4/preview",
+                    viewUrl: "https://drive.google.com/file/d/1UBDit4KGO1P89CFaT56Fp2r9HTg5U3c4/view?usp=drivesdk"
+                  }
+                ]
+              },
+              {
+                code: "PHY 1105",
+                name: "Organic and Inorganic Chemistry",
+                bn: "অর্গানিক অ্যান্ড ইনঅর্গানিক কেমিস্ট্রি",
+                gradient: "from-emerald-400 to-teal-600",
+                glow: "rgba(16, 185, 129, 0.55)",
+                border: "rgba(16, 185, 129, 0.5)",
+                icon: "⚗️",
+                notes: [
+                  {
+                    title: "PHY 1105 Inorganic Chemistry Suggestion",
+                    topic: "Complete Q&A suggestion based on final papers (2012–2025)",
+                    category: "Questions & Solutions",
+                    date: "2026-12-21",
+                    pdfUrl: "https://drive.google.com/file/d/1644V4haSLS_kM8W7F8-7XGi-lreGFeve/preview",
+                    viewUrl: "https://drive.google.com/file/d/1644V4haSLS_kM8W7F8-7XGi-lreGFeve/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Alkali Earth Metals (Group 2 Elements)",
+                    topic: "Periodic trends, oxides, gypsum, POP & hardness of water",
+                    category: "Lecture Notes",
+                    date: "2026-12-28",
+                    pdfUrl: "https://drive.google.com/file/d/1P7sECNz70UsoLDHDT7esdqx0Zmf8E1g4/preview",
+                    viewUrl: "https://drive.google.com/file/d/1P7sECNz70UsoLDHDT7esdqx0Zmf8E1g4/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Alkali Metals (Group 1 Elements)",
+                    topic: "Hydration energy, reducing property, oxides & hydroxides",
+                    category: "Lecture Notes",
+                    date: "2026-11-10",
+                    pdfUrl: "https://drive.google.com/file/d/11t18nxy_wE6HWVVIsaJwJoI5iHEM-8fK/preview",
+                    viewUrl: "https://drive.google.com/file/d/11t18nxy_wE6HWVVIsaJwJoI5iHEM-8fK/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Chemical Bonding: Lewis Theory & Acids-Bases",
+                    topic: "Ionic, covalent, Born-Haber cycle & acid-base concepts",
+                    category: "Lecture Notes",
+                    date: "2026-12-22",
+                    pdfUrl: "https://drive.google.com/file/d/1-CCsaiQElRJzdGXlhSAtycobZWM3jWzX/preview",
+                    viewUrl: "https://drive.google.com/file/d/1-CCsaiQElRJzdGXlhSAtycobZWM3jWzX/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Halogens (Group 17 Elements)",
+                    topic: "Reactivity, oxidizing power, disproportionation & oxoacids",
+                    category: "Lecture Notes",
+                    date: "2026-11-11",
+                    pdfUrl: "https://drive.google.com/file/d/1ADkM3PMLJst8-Ay6ZheEmckY9th9hwYh/preview",
+                    viewUrl: "https://drive.google.com/file/d/1ADkM3PMLJst8-Ay6ZheEmckY9th9hwYh/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Factors Affecting Acid and Base Strength",
+                    topic: "Electronegativity, resonance, inductive effect & pKa/pKb",
+                    category: "Lecture Notes",
+                    date: "2026-10-09",
+                    pdfUrl: "https://drive.google.com/file/d/1tj-hPpP6GfnPgAjFUamLn50cgbScFmwB/preview",
+                    viewUrl: "https://drive.google.com/file/d/1tj-hPpP6GfnPgAjFUamLn50cgbScFmwB/view?usp=drivesdk"
+                  },
+                  {
+                    title: "Redox Reactions & Oxidation Numbers",
+                    topic: "Rules, worked examples & ion-electron balancing method",
+                    category: "Lecture Notes",
+                    date: "2026-10-09",
+                    pdfUrl: "https://drive.google.com/file/d/1K3ULI2XDC_2UIW1PUkk8xafjKCHxMV2V/preview",
+                    viewUrl: "https://drive.google.com/file/d/1K3ULI2XDC_2UIW1PUkk8xafjKCHxMV2V/view?usp=drivesdk"
+                  }
+                ]
+              },
+              {
+                code: "PHY 1106",
+                name: "Practical Physics Lab",
+                bn: "প্র্যাকটিক্যাল ফিজিক্স ল্যাব",
+                gradient: "from-sky-400 to-indigo-500",
+                glow: "rgba(56, 189, 248, 0.55)",
+                border: "rgba(56, 189, 248, 0.5)",
+                icon: "🔬",
+                notes: []
+              }
+            ]
+          },
+          sem2: {
+            label: "2nd Semester",
+            courses: [
+              { code: "PHY 1201", name: "Course 1", bn: "আসছে...", gradient: "from-cyan-400 to-blue-600", glow: "rgba(6,182,212,0.4)", border: "rgba(6,182,212,0.4)", icon: "📘", notes: [] },
+              { code: "PHY 1202", name: "Course 2", bn: "আসছে...", gradient: "from-violet-400 to-purple-600", glow: "rgba(139,92,246,0.4)", border: "rgba(139,92,246,0.4)", icon: "📙", notes: [] }
+            ]
+          }
+        }
+      },
+      year2: {
+        label: "2nd Year",
+        semesters: {
+          sem1: { label: "1st Semester", courses: [{ code: "PHY 2101", name: "Course 1", bn: "আসছে...", gradient: "from-emerald-400 to-teal-600", glow: "rgba(16,185,129,0.4)", border: "rgba(16,185,129,0.4)", icon: "⚛️", notes: [] }] },
+          sem2: { label: "2nd Semester", courses: [{ code: "PHY 2201", name: "Course 1", bn: "আসছে...", gradient: "from-amber-400 to-orange-600", glow: "rgba(245,158,11,0.4)", border: "rgba(245,158,11,0.4)", icon: "⚡", notes: [] }] }
+        }
+      },
+      year3: {
+        label: "3rd Year",
+        semesters: {
+          sem1: { label: "1st Semester", courses: [{ code: "PHY 3101", name: "Course 1", bn: "আসছে...", gradient: "from-rose-400 to-pink-600", glow: "rgba(244,63,94,0.4)", border: "rgba(244,63,94,0.4)", icon: "🌌", notes: [] }] },
+          sem2: { label: "2nd Semester", courses: [{ code: "PHY 3201", name: "Course 1", bn: "আসছে...", gradient: "from-sky-400 to-indigo-600", glow: "rgba(56,189,248,0.4)", border: "rgba(56,189,248,0.4)", icon: "🔭", notes: [] }] }
+        }
+      },
+      year4: {
+        label: "4th Year",
+        semesters: {
+          sem1: { label: "1st Semester", courses: [{ code: "PHY 4101", name: "Course 1", bn: "আসছে...", gradient: "from-fuchsia-400 to-purple-600", glow: "rgba(217,70,239,0.4)", border: "rgba(217,70,239,0.4)", icon: "☢️", notes: [] }] },
+          sem2: { label: "2nd Semester", courses: [{ code: "PHY 4201", name: "Course 1", bn: "আসছে...", gradient: "from-cyan-400 to-emerald-600", glow: "rgba(6,182,212,0.4)", border: "rgba(6,182,212,0.4)", icon: "🚀", notes: [] }] }
+        }
+      }
+    };
+
+    let currentYear = 'year1';
+    let currentSem = 'sem1';
+    let selectedCourseCode = null;
+    let currentCategory = 'All';
+    let searchQuery = '';
+
+    function renderYearTabs() {
+      const container = document.getElementById('year-tabs');
+      container.innerHTML = Object.entries(ACADEMIC_DATA).map(([key, y]) => `
+        <button onclick="selectYear('${key}')"
+          class="px-5 py-2.5 rounded-2xl text-sm font-semibold border transition ${currentYear === key ? 'pill-active' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}">
+          ${y.label}
+        </button>
+      `).join('');
+    }
+
+    function renderSemesterTabs() {
+      const container = document.getElementById('semester-tabs');
+      const sems = ACADEMIC_DATA[currentYear].semesters;
+      container.innerHTML = Object.entries(sems).map(([key, s]) => `
+        <button onclick="selectSem('${key}')"
+          class="px-4 py-1.5 rounded-xl text-xs font-medium border transition ${currentSem === key ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200 shadow-md shadow-cyan-500/20' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'}">
+          ${s.label}
+        </button>
+      `).join('');
+    }
+
+    function renderCategoryTabs() {
+      const cats = ['All', 'Lecture Notes', 'Questions & Solutions'];
+      document.getElementById('category-tabs').innerHTML = cats.map(c => `
+        <button onclick="selectCategory('${c}')"
+          class="px-4 py-1.5 rounded-full text-xs font-semibold border transition ${currentCategory === c ? 'pill-active' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}">
+          ${c}
+        </button>
+      `).join('');
+    }
+
+    function render() {
+      renderYearTabs();
+      renderSemesterTabs();
+      renderCategoryTabs();
+
+      const semData = ACADEMIC_DATA[currentYear].semesters[currentSem];
+      document.getElementById('courses-heading').textContent = `${ACADEMIC_DATA[currentYear].label} · ${semData.label}`;
+
+      const courses = semData.courses;
+      const totalPdfs = courses.reduce((acc, c) => acc + c.notes.length, 0);
+      document.getElementById('stat-courses').textContent = courses.length;
+      document.getElementById('stat-pdfs').textContent = totalPdfs;
+
+      document.getElementById('show-all-btn').classList.toggle('hidden', !selectedCourseCode);
+
+      // Render Courses Grid
+      document.getElementById('courses-grid').innerHTML = courses.map(c => {
+        const isSelected = selectedCourseCode === c.code;
+        return `
+          <div onclick="selectCourse('${c.code}')"
+            class="tilt-card cursor-pointer rounded-3xl p-6 ${isSelected ? 'ring-2 ring-cyan-400' : ''}"
+            style="--glow: ${c.glow}; --border-hover: ${c.border};">
+            <div class="tilt-inner flex flex-col justify-between h-full gap-5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${c.gradient} flex items-center justify-center text-2xl shadow-lg">
+                  ${c.icon}
+                </div>
+                <span class="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-slate-200 border border-white/10">
+                  ${c.notes.length} PDFs
+                </span>
+              </div>
+              <div>
+                <div class="text-xs font-bold uppercase tracking-widest bg-gradient-to-r ${c.gradient} bg-clip-text text-transparent">
+                  ${c.code}
+                </div>
+                <h3 class="text-lg font-bold text-white mt-1 leading-snug">${c.name}</h3>
+                <p class="text-sm text-slate-400 mt-0.5">${c.bn}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Gather & Filter Notes
+      let notes = [];
+      courses.forEach(c => {
+        if (selectedCourseCode && c.code !== selectedCourseCode) return;
+        c.notes.forEach(n => notes.push({ ...n, courseCode: c.code, courseName: c.name, gradient: c.gradient, glow: c.glow, border: c.border }));
+      });
+
+      if (currentCategory !== 'All') {
+        notes = notes.filter(n => n.category === currentCategory);
+      }
+
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        notes = notes.filter(n =>
+          n.title.toLowerCase().includes(q) ||
+          n.topic.toLowerCase().includes(q) ||
+          n.courseCode.toLowerCase().includes(q) ||
+          n.courseName.toLowerCase().includes(q)
+        );
+      }
+
+      const activeCourse = courses.find(c => c.code === selectedCourseCode);
+      document.getElementById('notes-heading').textContent = activeCourse
+        ? `${activeCourse.code} · ${activeCourse.name}`
+        : `All Notes & Exam Questions (${notes.length})`;
+
+      const grid = document.getElementById('notes-grid');
+      if (!notes.length) {
+        grid.innerHTML = `
+          <div class="col-span-full tilt-card rounded-3xl p-12 text-center">
+            <p class="text-slate-400 text-sm">No PDF files found for this selection.</p>
+          </div>
+        `;
+      } else {
+        grid.innerHTML = notes.map(n => `
+          <div class="tilt-card rounded-3xl p-6 flex flex-col justify-between gap-5"
+            style="--glow: ${n.glow}; --border-hover: ${n.border};">
+            <div class="tilt-inner space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r ${n.gradient} text-white">
+                  ${n.courseCode}
+                </span>
+                <span class="px-2.5 py-1 rounded-lg text-[10px] font-medium bg-white/10 text-slate-300 border border-white/10">
+                  ${n.category}
+                </span>
+              </div>
+              <h4 class="text-base font-bold text-white leading-snug">${n.title}</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">${n.topic}</p>
+            </div>
+            <div class="tilt-inner flex items-center justify-between gap-3 pt-4 border-t border-white/10">
+              <span class="text-[11px] text-slate-500">${n.date}</span>
+              <div class="flex items-center gap-2">
+                <button onclick='openModal(${JSON.stringify(n).replace(/'/g, "&apos;")})'
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition">
+                  Preview
+                </button>
+                <a href="${n.viewUrl}" target="_blank" rel="noopener noreferrer"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r ${n.gradient} text-white hover:opacity-90 transition">
+                  Open
+                </a>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      attachTiltEffect();
+    }
+
+    function selectYear(y) { currentYear = y; currentSem = 'sem1'; selectedCourseCode = null; render(); }
+    function selectSem(s) { currentSem = s; selectedCourseCode = null; render(); }
+    function selectCourse(code) {
+      selectedCourseCode = selectedCourseCode === code ? null : code;
+      render();
+      if (selectedCourseCode) document.getElementById('notes-section').scrollIntoView({ behavior: 'smooth' });
+    }
+    function selectCategory(cat) { currentCategory = cat; render(); }
+    function resetHome() { currentYear = 'year1'; currentSem = 'sem1'; selectedCourseCode = null; currentCategory = 'All'; searchQuery = ''; document.getElementById('search-input').value = ''; render(); }
+
+    document.getElementById('search-input').addEventListener('input', e => {
+      searchQuery = e.target.value;
+      render();
+    });
+
+    function openModal(note) {
+      document.getElementById('modal-title').textContent = note.title;
+      document.getElementById('modal-topic').textContent = `${note.courseCode} · ${note.topic}`;
+      document.getElementById('modal-iframe').src = note.pdfUrl;
+      document.getElementById('modal-download').href = note.viewUrl;
+      const modal = document.getElementById('preview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeModal() {
+      const modal = document.getElementById('preview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('modal-iframe').src = '';
+    }
+    document.getElementById('preview-modal').addEventListener('click', e => {
+      if (e.target.id === 'preview-modal') closeModal();
+    });
+
+    // Dynamic Spatial Tilt & Glare
+    function attachTiltEffect() {
+      document.querySelectorAll('.tilt-card').forEach(card => {
+        card.addEventListener('mousemove', e => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const rx = ((y - rect.height / 2) / rect.height) * -10;
+          const ry = ((x - rect.width / 2) / rect.width) * 10;
+          card.style.setProperty('--mx', `${x}px`);
+          card.style.setProperty('--my', `${y}px`);
+          card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = `rotateX(0deg) rotateY(0deg) translateY(0px)`;
+        });
+      });
+    }
+
+    // Interactive Colorful Particle Constellation
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, particles = [], mouse = { x: null, y: null };
+    const colors = ['#22d3ee', '#818cf8', '#e879f9', '#34d399', '#fbbf24'];
+
+    function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+    window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+    for (let i = 0; i < 65; i++) {
+      particles.push({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.45, vy: (Math.random() - 0.5) * 0.45,
+        r: Math.random() * 2 + 1,
+        c: colors[i % colors.length]
+      });
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > W) p.vx *= -1;
+        if (p.y < 0 || p.y > H) p.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.c;
+        ctx.globalAlpha = 0.7;
+        ctx.fill();
+
+        for (let j = i + 1; j < particles.length; j++) {
+          const p2 = particles[j];
+          const d = Math.hypot(p.x - p2.x, p.y - p2.y);
+          if (d < 130) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = p.c;
+            ctx.globalAlpha = (1 - d / 130) * 0.16;
+            ctx.stroke();
+          }
+        }
+        if (mouse.x !== null) {
+          const dm = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+          if (dm < 160) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.globalAlpha = (1 - dm / 160) * 0.3;
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+    render();
+  </script>
+</body>
+</html>
